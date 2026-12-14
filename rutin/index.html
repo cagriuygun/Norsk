@@ -12,6 +12,7 @@
 <title>Rutin rehberi</title>
 <meta name="claude:search" content="Sabah ve akşam rutinlerini adım adım sesli olarak yöneten bir telefon uygulaması. Her adımı Türkçe sesle duyurur, süresini sayar, bitince yumuşak bir zil çalar ve sıradakine geçer. Büyük halka şeklinde bir zamanlayıcı ve seri takibi var; Pomodoro ya da rehberli rutin uygulamasına benzer.">
 <meta name="claude:viewport-fit-sides" content="cover">
+<meta name="referrer" content="no-referrer">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700&family=Nunito+Sans:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -188,7 +189,10 @@ function wavURL(sec,bells){const R=4000,n=Math.max(1,Math.round(sec*R)),b=new Ar
 function amBuild(){const q=[],voice=$('o-voice').checked,sp=(t,i)=>{if(voice)parts(t).forEach(c=>q.push({k:'say',c,i}))};
   q.push({k:'wait',sec:2,bells:1,i:0,intro:1});
   steps.forEach((s,i)=>{const pre=i?'':(mode==='sabah'?'Günaydın Çağrı. Sabah rutinine başlıyoruz. ':'İyi akşamlar Çağrı. Akşam rutinine başlıyoruz. ');
-    sp(`${pre}${i?steps[i-1].n+' bitti. ':''}Sıradaki adım: ${s.n}, ${dk(s.m)}. Başladı.`,i);q.push({k:'wait',sec:s.m*60,bells:1,i})});
+    sp(`${pre}${i?steps[i-1].n+' bitti. ':''}Şimdi: ${s.n}, ${dk(s.m)}. Başladı.`,i);
+    const nx=steps[i+1],sec=s.m*60;
+    if(s.m>=3){q.push({k:'wait',sec:sec-60,tail:60,bells:0,i});sp(nx?`Son bir dakika. Sıradaki: ${nx.n}.`:'Son bir dakika. Bu son adım.',i);q.push({k:'wait',sec:60,tail:0,bells:1,i})}
+    else q.push({k:'wait',sec,tail:0,bells:1,i})});
   q.push({k:'wait',sec:2.5,bells:2,i:steps.length-1,end:1});
   sp(`Rutin tamamlandı. ${mode==='aksam'?'İyi geceler.':'Harika bir gün olsun.'}`,steps.length-1);return q}
 function amStart(){clearAuto();auG++;try{speechSynthesis.cancel()}catch(e){}
@@ -199,14 +203,15 @@ function amNext(){if(!AM)return;const g=AM.g;AM.k++;
   const it=AM.q[AM.k];
   if(it.i!==st.i){st.i=it.i}
   const s=steps[st.i];
-  if(it.k==='wait'&&!it.intro&&!it.end){st.dur=it.sec*1000;st.end=Date.now()+st.dur}
-  else if(it.i!==undefined&&!it.end){st.dur=s.m*60000;if(st.phase==='run'&&!(st.end>Date.now()))st.end=Date.now()+st.dur}
+  if(it.k==='wait'&&!it.intro&&!it.end){st.dur=s.m*60000;st.end=Date.now()+(it.sec+(it.tail||0))*1000}
+  else if(it.i!==undefined&&!it.end&&it.i!==AM.lastI){st.dur=s.m*60000;st.end=Date.now()+st.dur}
+  if(it.i!==undefined)AM.lastI=it.i;
   st.phase='run';
   if(AM.url){URL.revokeObjectURL(AM.url);AM.url=null}
   let src;if(it.k==='say')src=gUrl(it.c);else{src=AM.url=wavURL(it.sec,it.bells)}
   const me=AM.k,adv=()=>{if(AM&&AM.g===g&&AM.k===me)amNext()};
   au.onended=adv;au.onerror=adv;
-  au.ontimeupdate=()=>{if(AM&&AM.g===g&&AM.k===me&&it.k==='wait'&&!it.intro&&!it.end&&!au.paused)st.end=Date.now()+Math.max(0,(it.sec-au.currentTime)*1000)};
+  au.ontimeupdate=()=>{if(AM&&AM.g===g&&AM.k===me&&it.k==='wait'&&!it.intro&&!it.end&&!au.paused)st.end=Date.now()+Math.max(0,(it.sec-au.currentTime+(it.tail||0))*1000)};
   au.src=src;const p=au.play();if(p&&p.catch)p.catch(()=>{if(it.k==='say')adv()});
   media();if(document.visibilityState==='visible')render()}
 function amPause(){if(!AM)return;au.pause();st.rem=st.end-Date.now();st.phase='pause';render()}
