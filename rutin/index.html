@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Rutin">
+<title>Rutin rehberi</title>
+<meta name="claude:search" content="Sabah ve akşam rutinlerini adım adım sesli olarak yöneten bir telefon uygulaması. Her adımı Türkçe sesle duyurur, süresini sayar, bitince yumuşak bir zil çalar ve sıradakine geçer. Büyük halka şeklinde bir zamanlayıcı ve seri takibi var; Pomodoro ya da rehberli rutin uygulamasına benzer.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700&family=Nunito+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday, calm personal tool
+   IDEA a kitchen dial timer: one ring is the whole routine, each step a slice
+   PICTURE large ring with a slice per step, filling as steps finish, time in its centre
+   COLOUR morning sky blue + sun orange; evening deep night + moonlight yellow
+   TYPE Sora for figures and titles + Nunito Sans
+   LAYOUT laptop: ring left, steps and streak right; phone: title, ring, controls, steps */
+*{box-sizing:border-box;min-width:0}
+body{margin:0;font:16px/1.5 "Nunito Sans",system-ui,sans-serif;background:var(--bg);color:var(--ink);overflow-x:clip;transition:background .4s}
+body[data-m=sabah]{--bg:#d6eaff;--ink:#0b2545;--mute:#3d5a7a;--soft:#aecdee;--acc:#ff7a1a;--card:#f4f9ff;--line:#9fc0e4;color-scheme:light}
+body[data-m=aksam]{--bg:#111836;--ink:#eef0ff;--mute:#aab3e0;--soft:#2b3672;--acc:#ffd36b;--card:#1a2350;--line:#34407e;color-scheme:dark}
+.wrap{max-width:1040px;margin:0 auto;padding-block:20px 48px;padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+h1{font:700 clamp(28px,6vw,40px)/1.05 Sora,sans-serif;letter-spacing:-.02em;margin:0}
+.tabs{display:flex;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:4px}
+.tabs button{border:0;background:none;color:var(--ink);font:700 15px "Nunito Sans";padding:9px 18px;border-radius:999px;cursor:pointer;min-height:40px}
+.tabs button[aria-pressed=true]{background:var(--acc);color:#111836}
+.grid{display:grid;gap:28px}
+@media(min-width:760px){.grid{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);align-items:start}}
+.dial{display:flex;flex-direction:column;align-items:center;gap:18px}
+.ring{position:relative;width:min(84vw,360px);aspect-ratio:1}
+.ring svg{position:absolute;inset:0;width:100%;height:100%}
+.mid{position:absolute;inset:18%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.mid .nm{font-weight:700;font-size:18px;color:var(--mute)}
+.mid .tm{font:700 clamp(44px,13vw,66px)/1 Sora,sans-serif;letter-spacing:-.03em;font-variant-numeric:tabular-nums;margin:6px 0}
+.mid .sub{font-size:14px;color:var(--mute)}
+.ctl{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;width:100%}
+.btn{border:1px solid var(--line);background:var(--card);color:var(--ink);font:700 16px "Nunito Sans";padding:12px 20px;border-radius:14px;min-height:48px;cursor:pointer}
+.btn.big{background:var(--acc);border-color:var(--acc);color:#111836;font-size:18px;padding:14px 34px;min-width:180px}
+.btn:active{transform:scale(.97)}
+.btn:focus-visible,.tabs button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.opts{display:flex;gap:18px;flex-wrap:wrap;justify-content:center;font-size:15px}
+.opts label{display:flex;align-items:center;gap:8px;cursor:pointer;min-height:36px}
+.opts input{width:20px;height:20px;accent-color:var(--acc)}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px}
+.panel+.panel{margin-top:16px}
+h2{font:700 18px Sora,sans-serif;margin:0 0 10px}
+ol{list-style:none;margin:0;padding:0}
+ol li{display:grid;grid-template-columns:max-content minmax(0,1fr) 24px;gap:14px;align-items:center;padding:11px 0;border-top:1px solid var(--line)}
+ol li:first-child{border-top:0}
+.mn{font:700 15px Sora;white-space:nowrap;color:var(--mute);width:4.2em}
+li.cur{font-weight:700}
+li.cur .mn{color:var(--acc)}
+li.ok{opacity:.55}
+li.ok .nm2{text-decoration:line-through}
+.chk{width:22px;height:22px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-size:13px}
+li.ok .chk{background:var(--acc);border-color:var(--acc);color:#111836}
+.tot{display:flex;justify-content:space-between;font-size:14px;color:var(--mute);margin-top:6px;padding-top:10px;border-top:1px solid var(--line)}
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;text-align:center;font-size:13px;color:var(--mute)}
+.week i{display:block;margin:6px auto 0;width:28px;height:28px;border-radius:50%;border:2px solid var(--line)}
+.week i.on{background:var(--acc);border-color:var(--acc)}
+.week .td{color:var(--ink);font-weight:700}
+.streak{display:flex;align-items:baseline;gap:10px;margin-bottom:12px}
+.streak b{font:700 40px/1 Sora}
+details summary{cursor:pointer;font:700 16px Sora;min-height:32px}
+.er{display:grid;grid-template-columns:minmax(0,1fr) 72px 40px 40px;gap:8px;margin-top:8px}
+.er input{font:16px "Nunito Sans";padding:9px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);width:100%}
+.er button,.mini{border:1px solid var(--line);background:none;color:var(--ink);border-radius:10px;cursor:pointer;font-size:16px;min-height:42px}
+.mini{padding:8px 14px;margin-top:10px;margin-right:8px;font:700 14px "Nunito Sans"}
+.note{font-size:13px;color:var(--mute);margin-top:14px;text-align:center;max-width:36em}
+@media(prefers-reduced-motion:reduce){body{transition:none}}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header>
+    <h1>Rutin rehberi</h1>
+    <div class="tabs" role="group" aria-label="Rutin">
+      <button id="t-sabah" data-a="mode" data-v="sabah">Sabah</button>
+      <button id="t-aksam" data-a="mode" data-v="aksam">Akşam</button>
+    </div>
+  </header>
+  <div class="grid">
+    <section class="dial">
+      <div class="ring"><svg viewBox="0 0 300 300" id="svg" aria-hidden="true"></svg>
+        <div class="mid"><div class="nm" id="nm"></div><div class="tm" id="tm"></div><div class="sub" id="sub"></div></div>
+      </div>
+      <div class="ctl" id="ctl"></div>
+      <div class="opts">
+        <label><input type="checkbox" id="o-voice" checked> Sesli rehber</label>
+        <label><input type="checkbox" id="o-auto"> Otomatik geçiş</label>
+        <button class="mini" data-a="test" style="margin-top:0">Sesi test et</button>
+      </div>
+      <p class="note" id="snd" aria-live="polite"></p>
+      <p class="note">Kulaklıkla kullan, ekranı açık bırak. Telefon kilitlenince tarayıcı sesi durdurabilir. Otomatik geçiş açıksa her adım 5 saniye sonra kendiliğinden başlar.</p>
+    </section>
+    <section>
+      <div class="panel"><h2 id="lt"></h2><ol id="list"></ol><div class="tot" id="tot"></div></div>
+      <div class="panel"><div class="streak"><b id="sk">0</b><span id="skl"></span></div><div class="week" id="week"></div></div>
+      <div class="panel"><details id="ed" open><summary>Rutini düzenle</summary><div id="rows"></div>
+        <button class="mini" data-a="add">Adım ekle</button><button class="mini" data-a="def">Varsayılana dön</button></details></div>
+    </section>
+  </div>
+</div>
+
+<script>
+{
+const DEF={sabah:[["Yoga",10],["Yüz yıkama",5],["Protein ve vitaminler",3],["Meditasyon",5],["Olumlamalar",2],["Gün planlama",5]],
+aksam:[["Magnezyum",1],["Yüz yıkama",5],["Okuma",30],["Meditasyon",5],["Olumlamalar",2]]};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const ld=(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}};
+const sv=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const day=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+let mode=new Date().getHours()<15?'sabah':'aksam';
+let steps=[],hist=ld('rr_hist',{sabah:[],aksam:[]});
+let st={phase:'idle',i:0},askTok=0,autoT=null,ac=null,wl=null,trV=null;
+const loadSteps=()=>{steps=ld('rr_steps_'+mode,DEF[mode].map(([n,m])=>({n,m})))};
+const saveSteps=()=>sv('rr_steps_'+mode,steps);
+const pickV=()=>{try{const v=speechSynthesis.getVoices();trV=v.find(x=>/^tr/i.test(x.lang))||null}catch(e){}};
+try{pickV();speechSynthesis.onvoiceschanged=pickV}catch(e){}
+const SIL="data:audio/wav;base64,UklGRrQBAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YZABAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICA";
+const au=new Audio();au.preload='auto';au.setAttribute('playsinline','');
+let useG=false,auG=0;
+const gUrl=c=>"https://translate.google.com/translate_tts?ie=UTF-8&tl=tr&client=tw-ob&q="+encodeURIComponent(c);
+const parts=t=>{const o=[];let c="";for(const w of t.split(/\s+/)){if((c+" "+w).trim().length>180&&c){o.push(c);c=w}else c=(c+" "+w).trim()}if(c)o.push(c);return o};
+function playG(t){const g=++auG;return new Promise(res=>{const ps=parts(t);let i=0;
+  const next=()=>{if(g!==auG||i>=ps.length){res(i>0);return}au.onended=next;au.onerror=()=>res(false);au.src=gUrl(ps[i++]);const p=au.play();if(p&&p.catch)p.catch(()=>res(false))};next()})}
+function synthTry(t){return new Promise(res=>{try{if(!window.speechSynthesis){res(false);return}if(!trV)pickV();
+  let started=false;const go=()=>{const u=new SpeechSynthesisUtterance(t);u.lang='tr-TR';if(trV)u.voice=trV;u.rate=.95;u.volume=1;
+    u.onstart=()=>{started=true};u.onend=()=>res(true);u.onerror=()=>res(started);speechSynthesis.resume();speechSynthesis.speak(u);
+    setTimeout(()=>{if(!started){try{speechSynthesis.cancel()}catch(e){}res(false)}},1800)};
+  if(speechSynthesis.speaking||speechSynthesis.pending){speechSynthesis.cancel();setTimeout(go,150)}else go()}catch(e){res(false)}})}
+async function say(t){if(!$('o-voice').checked)return;auG++;try{au.pause()}catch(e){}
+  if(!useG){const ok=await synthTry(t);if(ok)return;useG=true}
+  await playG(t)}
+let unlocked=false;
+function unlock(){if(unlocked)return;unlocked=true;
+  try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+  try{au.src=SIL;const p=au.play();if(p&&p.catch)p.catch(()=>{})}catch(e){}
+  try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();const b=ac.createBuffer(1,1,22050),s=ac.createBufferSource();s.buffer=b;s.connect(ac.destination);s.start(0)}catch(e){}
+  try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;u.lang='tr-TR';speechSynthesis.speak(u)}catch(e){}}
+async function testSound(){const st=$('snd');st.textContent='Test ediliyor…';chime();
+  useG=false;const ok=await synthTry('Ses testi. Beni duyuyor musun?');
+  if(ok){st.textContent='Telefonun kendi sesi çalışıyor.';return}
+  useG=true;const g=await playG('Ses testi. Beni duyuyor musun?');
+  st.textContent=g?'Telefonun sesi açılmadı, Google sesi kullanılıyor.':'Ses çalınamadı. Sessiz modu kapat, sesi aç, internete bağlı olduğundan emin ol.'}
+document.addEventListener('touchend',unlock,{passive:true});document.addEventListener('pointerdown',unlock);
+function chime(n=1){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();for(let k=0;k<n;k++){const t=ac.currentTime+k*.45,o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.value=k?1046:784;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.16,t+.02);g.gain.exponentialRampToValueAtTime(.001,t+1.6);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+1.7)}}catch(e){}}
+async function wake(on){try{if(on&&navigator.wakeLock)wl=await navigator.wakeLock.request('screen');else if(wl){wl.release();wl=null}}catch(e){}}
+const dk=m=>`${m} dakika`;
+const mmss=ms=>{const s=Math.max(0,Math.ceil(ms/1000));return `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`};
+const remMs=()=>st.phase==='run'?st.end-Date.now():st.rem;
+const prog=()=>Math.min(1,Math.max(0,1-remMs()/st.dur));
+const clearAuto=()=>{clearTimeout(autoT);autoT=null;askTok++};
+
+function start(){clearAuto();st={phase:'ask',i:0,started:Date.now()};wake(true);chime();ask(mode==='sabah'?'Günaydın Çağrı. Sabah rutinine başlıyoruz. ':'İyi akşamlar Çağrı. Akşam rutinine başlıyoruz. ')}
+function ask(pre=''){st.phase='ask';const s=steps[st.i];st.rem=st.dur=s.m*60000;st.warned=false;render();
+  const tok=++askTok,auto=$('o-auto').checked;
+  say(`${pre}Sıradaki adım: ${s.n}, ${dk(s.m)}. ${auto?'Beş saniye sonra başlıyor.':'Başlayalım mı?'}`).then(()=>{
+    if(auto&&tok===askTok&&st.phase==='ask')autoT=setTimeout(()=>{if(tok===askTok&&st.phase==='ask')run('Başladı.')},5000)})}
+function run(msg){clearTimeout(autoT);st.phase='run';st.end=Date.now()+st.rem;render();if(msg)say(msg)}
+function pause(){st.rem=st.end-Date.now();st.phase='pause';render();say('Duraklatıldı.')}
+function plus(){if(st.phase==='run')st.end+=60000;else st.rem+=60000;st.dur+=60000;render()}
+function finish(skip){clearAuto();const s=steps[st.i];st.i++;
+  if(st.i>=steps.length)return complete();
+  if(!skip)chime();ask(skip?'':`${s.n} bitti. `)}
+function complete(){st.phase='done';st.mins=Math.max(1,Math.round((Date.now()-st.started)/60000));
+  const t=day(new Date());if(!hist[mode].includes(t)){hist[mode].push(t);hist[mode]=hist[mode].slice(-60);sv('rr_hist',hist)}
+  chime(2);wake(false);render();say(`Rutin tamamlandı. ${st.mins} dakikada bitirdin. ${mode==='aksam'?'İyi geceler.':'Harika bir gün olsun.'}`)}
+function stop(){clearAuto();auG++;try{au.pause()}catch(e){}try{speechSynthesis.cancel()}catch(e){}st={phase:'idle',i:0};wake(false);render()}
+
+function ringSvg(){const T=steps.reduce((a,s)=>a+s.m,0)||1,r=128,C=2*Math.PI*r,g=steps.length>1?6:0;let a=0,h='';
+  const arc=(o,L,c)=>`<circle cx="150" cy="150" r="${r}" fill="none" stroke="${c}" stroke-width="24" stroke-dasharray="${Math.max(L,0)} ${C}" stroke-dashoffset="${-o}" transform="rotate(-90 150 150)"/>`;
+  steps.forEach((s,k)=>{const L=Math.max(s.m/T*C-g,2);
+    const f=st.phase==='done'||k<st.i&&st.phase!=='idle'?1:k===st.i&&(st.phase==='run'||st.phase==='pause')?prog():0;
+    h+=arc(a,L,'var(--soft)');if(f>0)h+=arc(a,L*f,'var(--acc)');
+    if(k===st.i&&st.phase!=='idle'&&st.phase!=='done')h+=arc(a,L,'none').replace('stroke="none"','stroke="var(--acc)" stroke-opacity=".35"').replace('stroke-width="24"','stroke-width="4"');
+    a+=s.m/T*C});
+  $('svg').innerHTML=h}
+function centre(){const T=steps.reduce((a,s)=>a+s.m,0),s=steps[st.i];let n,t,u;
+  if(st.phase==='idle'){n=mode==='sabah'?'Sabah rutini':'Akşam rutini';t=`${T} dk`;u=`${steps.length} adım`}
+  else if(st.phase==='done'){n='Tamamlandı';t=`${st.mins} dk`;u='Seriye eklendi'}
+  else{n=s.n;t=mmss(remMs());u=st.phase==='ask'?'Hazır mısın?':st.phase==='pause'?'Duraklatıldı':`Adım ${st.i+1} / ${steps.length}`}
+  $('nm').textContent=n;$('tm').textContent=t;$('sub').textContent=u}
+function controls(){const p=st.phase,B=(a,l,c='')=>`<button class="btn ${c}" data-a="${a}">${l}</button>`;
+  $('ctl').innerHTML=p==='idle'?B('start','Rutini başlat','big'):p==='ask'?B('go','Başla','big')+B('skip','Atla')+B('stop','Bitir'):
+  p==='run'?B('pause','Duraklat','big')+B('plus','+1 dk')+B('done','Bitti')+B('stop','Bitir'):p==='pause'?B('resume','Devam','big')+B('plus','+1 dk')+B('stop','Bitir'):B('start','Tekrar başlat','big')}
+function list(){const T=steps.reduce((a,s)=>a+s.m,0);$('lt').textContent=mode==='sabah'?'Sabah adımları':'Akşam adımları';
+  $('list').innerHTML=steps.map((s,k)=>{const ok=st.phase==='done'||(st.phase!=='idle'&&k<st.i),cur=st.phase!=='idle'&&st.phase!=='done'&&k===st.i;
+    return `<li class="${ok?'ok':''} ${cur?'cur':''}"><span class="mn">${s.m} dk</span><span class="nm2">${esc(s.n)}</span><span class="chk">${ok?'✓':''}</span></li>`}).join('');
+  const e=new Date(Date.now()+T*60000);$('tot').innerHTML=`<span>Toplam ${T} dk</span><span>Şimdi başlarsan ${String(e.getHours()).padStart(2,'0')}:${String(e.getMinutes()).padStart(2,'0')} biter</span>`}
+function week(){const H=new Set(hist[mode]),D=['Paz','Pzt','Sal','Çar','Per','Cum','Cmt'],now=new Date();let h='';
+  for(let k=6;k>=0;k--){const d=new Date(now.getFullYear(),now.getMonth(),now.getDate()-k);h+=`<div class="${k?'':'td'}">${k?D[d.getDay()]:'Bugün'}<i class="${H.has(day(d))?'on':''}"></i></div>`}
+  $('week').innerHTML=h;let c=0,d=new Date(now.getFullYear(),now.getMonth(),now.getDate());if(!H.has(day(d)))d.setDate(d.getDate()-1);
+  while(H.has(day(d))){c++;d.setDate(d.getDate()-1)}
+  $('sk').textContent=c;$('skl').textContent=`gün üst üste ${mode==='sabah'?'sabah':'akşam'} rutini`}
+function rows(){const lock=st.phase!=='idle'&&st.phase!=='done';
+  $('rows').innerHTML=steps.map((s,k)=>`<div class="er"><input id="n${k}" data-k="${k}" data-f="n" value="${esc(s.n)}" ${lock?'disabled':''} aria-label="Adım adı"><input id="m${k}" type="number" min="1" max="120" data-k="${k}" data-f="m" value="${s.m}" ${lock?'disabled':''} aria-label="Dakika"><button data-a="up" data-k="${k}" ${lock||!k?'disabled':''} aria-label="Yukarı taşı">↑</button><button data-a="del" data-k="${k}" ${lock?'disabled':''} aria-label="Sil">×</button></div>`).join('')}
+function render(){document.body.dataset.m=mode;['sabah','aksam'].forEach(m=>$('t-'+m).setAttribute('aria-pressed',m===mode));ringSvg();centre();controls();list();week();rows()}
+
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;
+  try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume()}catch(x){}
+  const a=b.dataset.a;
+  if(a==='mode'){if(b.dataset.v!==mode){stop();mode=b.dataset.v;loadSteps();render()}}
+  else if(a==='test')testSound();else if(a==='start')start();else if(a==='go')run('Başladı.');else if(a==='skip')finish(true);
+  else if(a==='pause')pause();else if(a==='resume')run('Devam.');else if(a==='plus')plus();
+  else if(a==='done')finish(false);else if(a==='stop')stop();
+  else if(a==='add'){steps.push({n:'Yeni adım',m:5});saveSteps();render()}
+  else if(a==='def'){steps=DEF[mode].map(([n,m])=>({n,m}));saveSteps();render()}
+  else if(a==='up'){const k=+b.dataset.k;if(k>0){[steps[k-1],steps[k]]=[steps[k],steps[k-1]];saveSteps();render()}}
+  else if(a==='del'&&steps.length>1){steps.splice(+b.dataset.k,1);saveSteps();render()}});
+$('rows').addEventListener('change',e=>{const t=e.target,k=+t.dataset.k;if(isNaN(k))return;
+  if(t.dataset.f==='n')steps[k].n=t.value.trim()||'Adım';else steps[k].m=Math.min(120,Math.max(1,Math.round(+t.value)||1));
+  saveSteps();ringSvg();centre();list()});
+setInterval(()=>{if(st.phase!=='run')return;const r=st.end-Date.now();
+  if(r<=0)finish(false);
+  else{if(!st.warned&&st.dur>=300000&&r<=60000){st.warned=true;say('Son bir dakika.')}ringSvg();centre()}},250);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&st.phase==='run')wake(true)});
+loadSteps();render();
+}
+</script>
+</body>
+</html>
