@@ -1,0 +1,759 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b1f4b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Norsk lesing">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<title>Norsk lesing</title>
+<meta name="claude:search" content="The Claude-installed version of a desktop reading app that gathers fresh Norwegian news by topic: technology, personal development, health and nursing, Norway and Oslo. Pick an article, read it inside the app, and open your own PDF books, shown page by page with pictures, full screen and pinch zoom, and kept in a small library that remembers where you stopped. Click any word, or select a whole sentence, to see it in Turkish and correct the translation yourself from a built-in Norwegian-Turkish dictionary with examples and inflections, or Google Translate and hear it read aloud; looked-up words are saved automatically, turned into flashcards and can be sent to a Google Doc. Looks like a calm newspaper reader with a topic bar, article list and reading pane; also called a news reader or language-learning reader.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@500;700;800&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday, calm reading
+   IDEA a Norwegian newspaper stand: flag red and navy, a clean broadsheet reading column
+   PICTURE the reading pane itself, every word tappable
+   COLOUR white ground, navy ink #0b1f4b, flag red #c8102e, pale sky for selected word
+   TYPE Libre Franklin 800 for heads + Source Serif 4 for reading
+   LAYOUT laptop: topic bar on top, list left, reader right; phone: list, reader slides over */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1424);--ink:light-dark(#0b1f4b,#e8ecf6);--soft:light-dark(#5a6687,#9aa6c4);--line:light-dark(#e2e6ef,#243150);--red:light-dark(#c8102e,#ff5a6e);--panel:light-dark(#f4f6fb,#131c31);--hi:light-dark(#dbe7ff,#22355e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Libre Franklin",system-ui,sans-serif;overflow:hidden;display:flex;flex-direction:column}
+button{font:inherit;color:inherit;cursor:pointer}
+.top{border-top:6px solid var(--red);padding:10px max(3vw,16px,env(safe-area-inset-left,0px));border-bottom:1px solid var(--line);display:flex;flex-wrap:nowrap;gap:12px;align-items:center;-webkit-app-region:drag}
+.top>*{-webkit-app-region:no-drag}
+h1{font-size:24px;font-weight:800;letter-spacing:-.02em;line-height:1.05;margin:0;white-space:nowrap;flex:none;-webkit-app-region:drag}
+h1 b{color:var(--red)}
+.hb{flex:none;width:40px;height:40px;display:grid;place-items:center;border:1px solid var(--line);border-radius:10px;background:none}
+.hb:hover,.hb[aria-expanded=true]{background:var(--panel)}
+.top .btn{flex:none;white-space:nowrap}
+.chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:8px max(3vw,16px,env(safe-area-inset-left,0px));border-bottom:1px solid var(--line)}
+.chips::-webkit-scrollbar{display:none}
+body.navclosed .chips{display:none}
+.chip{flex:none;white-space:nowrap;border:1px solid var(--line);background:none;border-radius:20px;padding:6px 13px;font-size:14px;font-weight:600}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn{background:var(--red);color:#fff;border:0;border-radius:8px;padding:9px 16px;font-weight:700;font-size:14px}
+.btn.ghost{background:none;color:var(--ink);border:1px solid var(--line)}
+.stamp{font-size:13px;color:var(--soft);margin-left:auto;white-space:nowrap}
+.main{flex:1;display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);min-height:0}
+.list{overflow:auto;border-right:1px solid var(--line)}
+.item{display:block;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:14px 18px}
+.item:hover{background:var(--panel)}
+.item[aria-current=true]{background:var(--panel);box-shadow:inset 4px 0 0 var(--red)}
+.item .k{font-size:13px;color:var(--red);font-weight:700}
+.item .h{font-weight:700;font-size:16px;line-height:1.3;margin:3px 0 4px}
+.item .d{font-size:14px;color:var(--soft);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.reader{overflow:auto;padding:28px max(4vw,16px) 60px}
+.col{max-width:680px;margin:0 auto}
+.reader h2{font-size:clamp(28px,3.4vw,40px);font-weight:800;letter-spacing:-.02em;line-height:1.08;margin:6px 0 12px}
+.meta{font-size:14px;color:var(--soft);display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center}
+.meta a{color:var(--red);font-weight:600}
+.lead{font:600 19px/1.5 "Source Serif 4",Georgia,serif;margin:18px 0}
+.p{font:18px/1.7 "Source Serif 4",Georgia,serif;margin:0 0 6px}
+.w{cursor:pointer;border-radius:3px}
+.w:hover{background:var(--hi)}
+.w.on{background:var(--hi);box-shadow:0 0 0 2px var(--hi)}
+.tr{display:inline-block;font-size:13px;font-weight:600;color:var(--soft);background:none;border:0;padding:0 0 14px;text-decoration:underline}
+.trt{font:15px/1.55 "Libre Franklin",sans-serif;color:var(--soft);border-left:3px solid var(--red);padding:2px 0 2px 12px;margin:0 0 16px}
+.back{display:none}
+.empty{max-width:520px;margin:12vh auto 0;text-align:center}
+.empty h3{font-size:24px;font-weight:800;letter-spacing:-.02em;margin:0 0 8px}
+.empty p{color:var(--soft);margin:0 0 18px}
+.pop{position:fixed;z-index:9;width:min(400px,calc(100vw - 32px));max-height:70vh;overflow:auto;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:14px 16px;box-shadow:0 10px 30px rgba(0,0,0,.14)}
+.pop .no{font-weight:800;font-size:20px}
+.pop .tk{font-size:17px;margin:4px 0 2px}
+.pop .gf{font-size:13px;color:var(--soft)}
+.dict{margin:8px 0 4px;border-top:1px solid var(--line);padding-top:8px;font-size:15px}
+.dict .dh{font-size:12px;color:var(--soft);margin-bottom:4px}
+.dict .de{margin:4px 0}.dict .dp{color:var(--red);font-weight:600;font-size:13px}
+.dict .dx{margin:2px 0 8px;padding-left:16px;font:14px/1.45 "Source Serif 4",Georgia,serif;color:var(--soft)}
+.dict .dm{cursor:pointer;color:var(--red);list-style:none;margin-left:-16px}
+.pop input.edit,.words input.wedit{width:100%;font:16px/1.4 inherit;font-family:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
+.pop input.edit{margin:4px 0;border-color:var(--red)}
+.words input.wedit{border-color:transparent;background:none;padding:4px 6px}
+.words input.wedit:hover,.words input.wedit:focus{border-color:var(--line);background:var(--panel);outline:none}
+.own{color:var(--red)}
+.trw{margin:0 0 16px}.trw .trt{margin-bottom:4px}
+.pop .st{margin-top:6px}
+.gsync{margin:12px 18px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+.gsync .gs-h{font-weight:700;font-size:14px;margin-bottom:8px}.gsync .gs-h a{color:var(--red)}
+.gsync .gs-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.gsync select{font:inherit;font-size:14px;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+.gsync .note{padding:8px 0 0}
+.pop .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.words{list-style:none;margin:0;padding:0}
+.words li{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:12px;padding:12px 18px;border-bottom:1px solid var(--line);align-items:center}
+.words .x{background:none;border:0;color:var(--soft);font-size:13px}
+.note{font-size:13px;color:var(--soft);padding:12px 18px}
+.book{max-width:940px}
+.seg{display:inline-flex;gap:4px}
+.page{position:relative;margin:0 auto 20px;background:#fff;box-shadow:0 2px 14px rgba(0,0,0,.16)}
+.page canvas{position:absolute;inset:0;width:100%;height:100%}
+.tl{position:absolute;inset:0;line-height:1;font-family:sans-serif}
+.tl>span{position:absolute;white-space:pre;color:transparent;transform-origin:0 0}
+.tl .w:hover,.tl .w.on{background:rgba(60,120,255,.28);box-shadow:none}
+.tl ::selection{background:rgba(60,120,255,.35)}
+.bar{height:4px;background:var(--line);border-radius:2px;margin-top:8px;overflow:hidden}.bar i{display:block;height:100%;background:var(--red)}
+.item .x{float:right;font-size:13px;color:var(--soft);margin-top:-22px}
+body.full .top,body.full .list,body.full .chips{display:none}
+body.full .main{grid-template-columns:minmax(0,1fr)}
+body.full .main .reader{display:block}
+.tb{position:sticky;top:-28px;z-index:5;background:var(--bg);padding:10px 0;border-bottom:1px solid var(--line);margin-bottom:12px}
+.reader>.tb{left:0;width:100%;max-width:none}
+.pages{transform-origin:0 0}
+.card{max-width:520px;margin:6vh auto 0;text-align:center}
+.face{border:1px solid var(--line);border-top:6px solid var(--red);border-radius:16px;min-height:260px;display:flex;flex-direction:column;justify-content:center;gap:10px;padding:28px;cursor:pointer;background:var(--panel)}
+.face .big{font-size:clamp(32px,5vw,48px);font-weight:800;letter-spacing:-.02em;line-height:1.05}
+.face .big.long{font-size:22px;line-height:1.4;letter-spacing:0}
+.face .ex{font:16px/1.5 "Source Serif 4",Georgia,serif;color:var(--soft)}
+.card .row{display:flex;gap:10px;justify-content:center;margin-top:16px}
+.card .cnt{font-size:14px;color:var(--soft);margin-bottom:10px}
+@media(max-width:760px){.main{grid-template-columns:minmax(0,1fr)}.reader{display:none}.main.reading .list{display:none}.main.reading .reader{display:block}.back{display:inline-block}h1{font-size:20px}
+  .stamp{display:none}.top{gap:8px}.top .btn{padding:8px 11px}#refresh{margin-left:0}.top label.btn{margin-left:auto}
+  .chips{flex-direction:column;gap:2px;padding:6px 12px 10px}
+  .chips .chip{border:0;border-radius:8px;text-align:left;padding:11px 12px;font-size:16px}
+  .chips .chip[aria-pressed=true]{background:var(--panel);color:var(--ink);box-shadow:inset 3px 0 0 var(--red)}}
+.lp{max-width:620px;margin:0 auto}
+.lp h3{font-size:24px;font-weight:800;letter-spacing:-.02em;margin:0 0 6px}
+.lp .f{display:flex;gap:8px;margin:10px 0 22px}
+.lp input,.lp textarea{width:100%;font:16px/1.45 "Libre Franklin",sans-serif;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+.lp textarea{min-height:130px;margin:10px 0}
+.lp h4{font-size:16px;margin:18px 0 4px}
+.lp details{margin-top:18px;border-top:1px solid var(--line);padding-top:12px}
+.lp summary{cursor:pointer;font-weight:700}
+.lp .note{padding:4px 0 8px}
+.hb.rf{font-size:20px}
+@media(max-width:420px){h1{font-size:17px}.top{gap:6px}.top .btn{padding:8px 10px}}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <button class="hb" id="menuBtn" aria-label="Meny" aria-expanded="true" aria-controls="chips"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
+  <h1>Norsk <b>lesing</b></h1>
+  <span class="stamp" id="stamp"></span>
+  <label class="btn ghost" for="pdf" style="cursor:pointer">PDF</label>
+  <button class="btn ghost" id="linkBtn">Lenke</button>
+  <input type="file" id="pdf" accept="application/pdf" hidden>
+  <button class="hb rf" id="refresh" aria-label="Oppdater" title="Oppdater" hidden>↻</button>
+</header>
+<nav class="chips" id="chips" aria-label="Emner"></nav>
+<main class="main" id="main">
+  <section class="list" id="list"></section>
+  <article class="reader" id="reader"></article>
+</main>
+<div class="pop" id="pop" hidden></div>
+
+<script type="module">
+{
+const TOPICS=[["all","Alle"],["tek","Teknologi"],["gelisim","Personlig utvikling"],["helse","Helse og sykepleie"],["norge","Norge"],["oslo","Oslo"],["lenker","Mine lenker"],["bok","Mine bøker"],["ord","Mine ord"],["kart","Ordkort"]];
+const NAME=Object.fromEntries(TOPICS);
+const FEEDS=[
+ {t:"oslo",u:"https://www.nrk.no/osloogviken/toppsaker.rss",s:"NRK Oslo"},
+ {t:"oslo",u:"https://www.nrk.no/stor-oslo/toppsaker.rss",s:"NRK Oslo"},
+ {t:"norge",u:"https://www.nrk.no/toppsaker.rss",s:"NRK"},
+ {t:"norge",u:"https://www.nrk.no/norge/toppsaker.rss",s:"NRK"},
+ {t:"tek",u:"https://www.tu.no/rss",s:"Teknisk Ukeblad"},
+ {t:"tek",u:"https://www.digi.no/rss",s:"Digi"},
+ {t:"helse",u:"https://sykepleien.no/nyheter/arkiv",s:"Sykepleien",html:1},
+ {t:"helse",u:"https://sykepleien.no/forskning",s:"Sykepleien Forskning",html:1},
+ {t:"gelisim",u:"https://psykologisk.no/feed/",s:"Psykologisk.no"},
+ {t:"mix",u:"https://www.forskning.no/rss",s:"forskning.no"}
+];
+const GEL=/psyk|stress|søvn|vane|motiva|lykk|ensom|mestr|trening|hjerne|følelse|selvtillit|venn|forhold|mindfulness|angst/i;
+const HEL=/helse|sykdom|pasient|sykehus|sykeplei|legevakt|lege[rn ]|virus|kreft|medisin|immun|smitte|demens|eldreomsorg|omsorg|vaksine|diabetes|hjerte|\bslag\b|behandling|diagnos|psykiatri|psykisk|\brus\b|fastlege|helsepersonell|sykehjem|hjemmetjeneste|influensa|covid|epidemi|overdos|operasjon|kirurg|akutt|ambulanse|apotek|legemid/i;
+
+const $=id=>document.getElementById(id);
+const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e};
+const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
+
+let desktop=null,sample=null,items=store.get("nl-items",[]),topic=store.get("nl-topic","all"),current=null,words=store.get("nl-words",[]);
+let stampAt=store.get("nl-stamp",null),links=store.get("nl-links",[]);
+
+const narrow=()=>matchMedia("(max-width:760px)").matches;
+function setNav(open){document.body.classList.toggle("navclosed",!open);$("menuBtn").setAttribute("aria-expanded",String(open));if(!narrow())store.set("nl-nav",open)}
+setNav(narrow()?false:store.get("nl-nav",true));
+$("menuBtn").onclick=()=>setNav(document.body.classList.contains("navclosed"));
+function chips(){
+  const c=$("chips");c.replaceChildren();
+  for(const [k,n] of TOPICS){const b=el("button","chip",n);b.setAttribute("aria-pressed",String(k===topic));b.onclick=()=>{topic=k;store.set("nl-topic",k);chips();renderList();if(narrow())setNav(false)};c.append(b)}
+}
+function when(d){const t=new Date(d);if(isNaN(t))return"";const m=(Date.now()-t)/6e4;if(m<60)return Math.max(1,Math.round(m))+" min siden";if(m<1440)return Math.round(m/60)+" t siden";return t.toLocaleDateString("nb-NO",{day:"numeric",month:"long"})}
+
+function renderList(){
+  const L=$("list");L.replaceChildren();
+  if(topic==="ord"){renderWords();return}
+  if(topic==="bok"){renderBooks();return}
+  if(topic==="kart"){L.append(el("p","note",words.length+" ordkort. Hvert ord du slår opp legges til automatisk. Ord du kan, kommer sjeldnere."));renderCard();return}
+  const srcL=topic==="lenker"?links:items;
+  const shown=srcL.filter(i=>topic==="all"||topic==="lenker"||i.t===topic);
+  if(topic==="lenker"){const nb=el("button","btn",'Åpne en lenke');nb.style.margin="14px 18px";nb.onclick=linkPanel;L.append(nb)}
+  if(!shown.length){L.append(el("p","note",topic==="lenker"?"Artikler du åpner med «Lenke» havner her.":items.length?"Ingen saker i dette emnet nå. Trykk ↻.":"Henter nyheter…"));return}
+  for(const i of shown){
+    const b=el("button","item");b.setAttribute("aria-current",String(current&&current.link===i.link));
+    b.append(el("div","k",NAME[i.t]+" · "+i.s+(i.d?" · "+when(i.d):"")),el("div","h",i.title),el("div","d",i.desc));
+    b.onclick=()=>openArticle(i);L.append(b);
+  }
+}
+const OWN=store.get("nl-own",{});
+function setOwn(key,no,val,toWords=true){
+  key=key.toLowerCase().trim();val=val.trim();if(!key||!val)return;OWN[key]=val;store.set("nl-own",OWN);
+  if(!toWords)return;const w=words.find(x=>x.no.toLowerCase()===no.toLowerCase());
+  if(w)w.tr=val;else words.unshift({no,tr:val,box:0});store.set("nl-words",words);
+}
+function editBtn(tk,info,st){
+  const b=el("button","btn ghost","Endre");
+  const arm=()=>{b.textContent="Endre";b.onclick=open};
+  function open(ev){ev?.stopPropagation();const inp=el("input","edit");inp.value=/^(…|Oversetter…)$/.test(tk.textContent)?"":tk.textContent;inp.placeholder="Skriv din oversettelse";
+    tk.replaceWith(inp);inp.focus();inp.select();b.textContent="Lagre";
+    const done=save=>{if(save&&inp.value.trim()){const {key,no,toWords}=info();setOwn(key,no,inp.value,toWords);tk.textContent=inp.value.trim();tk.classList.add("own");if(st)st.textContent="Din oversettelse er lagret ✓"}inp.replaceWith(tk);arm()};
+    b.onclick=e2=>{e2.stopPropagation();done(true)};
+    inp.onkeydown=e=>{e.stopPropagation();if(e.key==="Enter")done(true);if(e.key==="Escape")done(false)};
+    inp.onclick=e=>e.stopPropagation()}
+  arm();return b;
+}
+// ---- Google Docs sync of looked-up words
+let mcp=null;
+const GD={doc:store.get("nl-gdoc","1TTG9w1-u2zpXqywk59PhEFs6fDQUGJAv7AxSW5j1jE0"),mode:store.get("nl-gmode","day"),last:store.get("nl-glast",0),sent:store.get("nl-gsent",{}),busy:false,msg:""};
+const pendingWords=()=>words.filter(w=>w.tr&&GD.sent[w.no]!==w.tr);
+async function syncDoc(manual){
+  if(!mcp||GD.busy||!GD.doc)return;const list=pendingWords();if(!list.length){if(manual){GD.msg="Ingen nye ord å sende.";syncUi()}return}
+  GD.busy=true;GD.msg="Sender "+list.length+" ord…";syncUi();
+  const day=new Date().toLocaleDateString("nb-NO",{day:"numeric",month:"long",year:"numeric"});
+  const lines=list.slice().reverse().map(w=>"• "+w.no+" · "+w.tr+(w.ex?" · «"+w.ex.replace(/\s+/g," ").slice(0,140)+"»":"")).join("\n");
+  try{
+    await mcp.callTool("Google Docs","update_doc",{documentId:GD.doc,requests:[{insertText:{text:"\n"+day+"\n"+lines+"\n",endOfSegmentLocation:{}}}]},{cache:false});
+    list.forEach(w=>GD.sent[w.no]=w.tr);store.set("nl-gsent",GD.sent);GD.last=Date.now();store.set("nl-glast",GD.last);GD.msg=list.length+" ord sendt.";
+  }catch(e){GD.msg=e?.code==="needs_reauth"?"Koble til Google Docs på nytt i Claude: Innstillinger → Koblinger.":e?.code==="not_granted"?"Du har ikke gitt tilgang til Google Docs.":"Kunne ikke sende: "+(e?.message||e?.code||e)}
+  GD.busy=false;syncUi();
+}
+function syncDue(){
+  if(!mcp||GD.mode==="off")return;const n=pendingWords().length;if(!n)return;
+  const age=Date.now()-GD.last;
+  if((GD.mode==="hour"&&age>=36e5)||(GD.mode==="day"&&age>=864e5)||(GD.mode==="n10"&&n>=10))syncDoc(false);
+}
+setInterval(syncDue,60000);
+function syncUi(){const b=document.getElementById("gsync");if(!b)return;
+  b.querySelector(".gs-st").textContent=(GD.msg?GD.msg+" ":"")+pendingWords().length+" ord venter"+(GD.last?" · sist sendt "+new Date(GD.last).toLocaleString("nb-NO",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}):"");
+  b.querySelector(".gs-now").disabled=GD.busy}
+function syncBox(){
+  const b=el("div","gsync");b.id="gsync";
+  if(!mcp){b.append(el("div","gs-h","Google Docs"),el("p","note","Sending til Google Docs virker bare i Claude-appen."));return b}
+  const h=el("div","gs-h");h.append(el("span",null,"Google Docs: "));const a=el("a",null,"Norsk lesing - Mine ord");a.href="https://docs.google.com/document/d/"+encodeURIComponent(GD.doc)+"/edit";a.target="_blank";a.rel="noopener";h.append(a);
+  const row=el("div","gs-row");const sel=el("select");sel.id="gmode";sel.setAttribute("aria-label","Hvor ofte");
+  for(const [v,t] of [["off","Av"],["hour","Hver time"],["day","En gang om dagen"],["n10","Hvert 10. nye ord"]]){const o=el("option",null,t);o.value=v;if(v===GD.mode)o.selected=true;sel.append(o)}
+  sel.onchange=()=>{GD.mode=sel.value;store.set("nl-gmode",GD.mode);syncDue()};
+  const now=el("button","btn ghost gs-now","Send nå");now.onclick=()=>syncDoc(true);
+  const chg=el("button","x","Bytt dokument");chg.onclick=()=>{const inp=el("input","wedit");inp.placeholder="Lim inn lenken til et Google-dokument";chg.replaceWith(inp);inp.focus();
+    inp.onkeydown=e=>{if(e.key==="Enter"){const m=inp.value.match(/\/d\/([\w-]{20,})/)||inp.value.match(/^([\w-]{20,})$/);if(m){GD.doc=m[1];store.set("nl-gdoc",GD.doc);GD.sent={};store.set("nl-gsent",GD.sent);GD.msg="Nytt dokument valgt.";renderList()}else inp.value=""}}};
+  row.append(sel,now,chg);b.append(h,row,el("div","gs-st note"));setTimeout(syncUi);return b;
+}
+function renderWords(){
+  const L=$("list");L.append(syncBox());
+  if(!words.length){L.append(el("p","note","Ordene du slår opp samles her automatisk."));return}
+  const ul=el("ul","words");
+  L.append(el("p","note","Klikk på betydningen for å endre den. Endringen lagres med en gang."));
+  words.forEach((w,ix)=>{const li=el("li");const inp=el("input","wedit");inp.value=w.tr||"";inp.setAttribute("aria-label","Betydning av "+w.no);
+    inp.onchange=()=>{const v=inp.value.trim();if(!v){inp.value=w.tr;return}w.tr=v;OWN[w.no.toLowerCase()]=v;store.set("nl-own",OWN);store.set("nl-words",words)};
+    inp.onkeydown=e=>{if(e.key==="Enter")inp.blur()};
+    li.append(el("b",null,w.no),inp);const x=el("button","x","Slett");x.onclick=()=>{words.splice(ix,1);store.set("nl-words",words);renderList()};li.append(x);ul.append(li)});
+  L.append(ul);
+}
+
+let cardIx=0,flipped=false;
+function renderCard(){
+  current=null;$("main").classList.add("reading");
+  const R=$("reader");R.replaceChildren();
+  if(!words.length){emptyReader("Ingen kort ennå","Klikk på et ord i en sak eller en PDF. Ordet lagres automatisk og blir et kort her.");return}
+  const deck=[...words].sort((a,b)=>(a.box||0)-(b.box||0)||(a.seen||0)-(b.seen||0));
+  const w=deck[cardIx%deck.length];
+  const c=el("div","card");const back=el("button","btn ghost back","← Liste");back.onclick=()=>$("main").classList.remove("reading");c.append(back);
+  c.append(el("div","cnt","Kort "+(cardIx%deck.length+1)+" / "+deck.length+" · Boks "+((w.box||0)+1)));
+  const f=el("div","face");const ft=flipped?w.tr:w.no;f.append(el("div","big"+(ft.length>40?" long":""),ft));
+  if(flipped&&w.ex)f.append(el("div","ex","“"+w.ex+"”"));
+  if(!flipped)f.append(el("div","ex","Klikk for å snu"));
+  f.onclick=()=>{flipped=!flipped;renderCard()};c.append(f);
+  const row=el("div","row");const lc=el("button","btn ghost","Lytt");lc.onclick=()=>speak(w.no);row.append(lc);const again=el("button","btn ghost","Spør igjen");const ok=el("button","btn","Jeg kunne det");
+  const next=d=>{w.box=Math.max(0,Math.min(4,(w.box||0)+d));w.seen=Date.now();store.set("nl-words",words);flipped=false;cardIx++;renderCard()};
+  again.onclick=()=>next(-1);ok.onclick=()=>next(1);row.append(again,ok);c.append(row);R.append(c);
+}
+
+function loadScript(src){return new Promise((ok,no)=>{const s=document.createElement("script");s.src=src;s.onload=ok;s.onerror=()=>no(new Error("Kunne ikke laste "+src.split("/").pop()));document.head.append(s)})}
+let zoom=store.get("nl-zoom",1),lastPdf=null,lastName="",lastId=null,pageObs=null,books=store.get("nl-books",[]);
+const idb=()=>new Promise((ok,no)=>{try{const r=indexedDB.open("norsk-lesing",1);r.onupgradeneeded=()=>r.result.createObjectStore("pdf");r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}catch(e){no(e)}});
+async function idbDo(mode,fn){const db=await idb();return new Promise((ok,no)=>{const t=db.transaction("pdf",mode);const q=fn(t.objectStore("pdf"));t.oncomplete=()=>ok(q&&q.result);t.onerror=()=>no(t.error)})}
+const saveBooks=()=>store.set("nl-books",books);
+function renderBooks(){
+  const L=$("list");
+  if(!books.length){L.append(el("p","note","Bøkene du åpner med «Åpne PDF» havner her. Du fortsetter der du slapp."));return}
+  for(const b of [...books].sort((x,y)=>y.at-x.at)){
+    const it=el("button","item");it.setAttribute("aria-current",String(lastId===b.id));
+    it.append(el("div","k","Side "+b.page+" av "+b.pages+" · "+when(b.at)),el("div","h",b.name.replace(/\.pdf$/i,"")));
+    const bar=el("div","bar");const f=el("i");f.style.width=Math.round(100*b.page/b.pages)+"%";bar.append(f);it.append(bar);
+    const x=el("span","x","Fjern");x.onclick=async ev=>{ev.stopPropagation();books=books.filter(y=>y.id!==b.id);saveBooks();try{await idbDo("readwrite",st=>st.delete(b.id))}catch{}renderList()};
+    it.append(x);it.onclick=()=>openBook(b.id);L.append(it);
+  }
+}
+async function ensurePdfjs(){
+  if(window.pdfjsLib)return;
+  const base=(OFFLINE||ELECTRON)?"lib/":"https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/";
+  await loadScript(base+"pdf.min.js");
+  const wurl=new URL(base+"pdf.worker.min.js",location.href).href;pdfjsLib.GlobalWorkerOptions.workerSrc=wurl;
+  // a real background worker keeps PDF work off the screen thread
+  try{const w=new Worker(URL.createObjectURL(new Blob(["importScripts("+JSON.stringify(wurl)+")"],{type:"text/javascript"})));
+    const ok=await new Promise(res=>{const t=setTimeout(()=>res(false),4000);
+      w.onmessage=e=>{if(e.data&&e.data.action==="ready"){clearTimeout(t);res(true)}};w.onerror=e=>{e.preventDefault?.();clearTimeout(t);res(false)}});
+    w.onmessage=null;w.onerror=null;
+    if(ok){pdfjsLib.GlobalWorkerOptions.workerPort=w;return}w.terminate()}catch(e){}
+  await useMainThreadPdf();
+}
+async function useMainThreadPdf(){
+  try{pdfjsLib.GlobalWorkerOptions.workerPort?.terminate()}catch{}pdfjsLib.GlobalWorkerOptions.workerPort=null;
+  if(!globalThis.pdfjsWorker)await loadScript(((OFFLINE||ELECTRON)?"lib/":"https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/")+"pdf.worker.min.js");
+}
+async function openPdfData(data){
+  const t=ms=>new Promise((_,no)=>setTimeout(()=>no(new Error("timeout")),ms));
+  try{return await Promise.race([pdfjsLib.getDocument({data:data.slice(0)}).promise,t(15000)])}
+  catch(e){if(!pdfjsLib.GlobalWorkerOptions.workerPort)throw e;await useMainThreadPdf();return await pdfjsLib.getDocument({data:data.slice(0)}).promise}
+}
+async function openBook(id){
+  const b=books.find(x=>x.id===id);if(!b)return;
+  current={link:"pdf"};$("main").classList.add("reading");emptyReader("Åpner boken…","");
+  try{
+    const data=await idbDo("readonly",st=>st.get(id));if(!data)throw new Error("Filen er ikke lagret her lenger. Åpne PDF-en på nytt.");
+    await ensurePdfjs();lastPdf=await openPdfData(data);lastName=b.name;lastId=id;
+    b.at=Date.now();saveBooks();renderList();showPdf("bok",b.page);
+  }catch(err){emptyReader("Kunne ikke åpne boken",String(err.message||err))}
+}
+$("pdf").onchange=async e=>{
+  const file=e.target.files[0];e.target.value="";if(!file)return;
+  current={link:"pdf"};$("main").classList.add("reading");
+  emptyReader("Leser PDF…","");
+  try{
+    await ensurePdfjs();
+    const buf=await file.arrayBuffer();
+    lastPdf=await openPdfData(buf);lastName=file.name;lastId=file.name+"|"+file.size;
+    let b=books.find(x=>x.id===lastId);
+    if(!b){b={id:lastId,name:file.name,pages:lastPdf.numPages,page:1,at:Date.now()};books.push(b);try{await idbDo("readwrite",st=>st.put(buf,lastId))}catch{}}
+    b.at=Date.now();saveBooks();topic="bok";chips();renderList();
+    showPdf("bok",b.page);
+  }catch(err){emptyReader("Kunne ikke åpne PDF",String(err.message||err))}
+};
+function setZoom(v){applyZoom(v)}
+function toggleFull(force){
+  const on=force??!document.body.classList.contains("full");document.body.classList.toggle("full",on);
+  try{if(on&&!document.fullscreenElement)document.documentElement.requestFullscreen?.().catch(()=>{});if(!on&&document.fullscreenElement)document.exitFullscreen?.().catch(()=>{})}catch{}
+  if(lastPdf&&document.querySelector(".book"))setTimeout(()=>applyZoom(zoom),120);
+}
+document.addEventListener("fullscreenchange",()=>{if(!document.fullscreenElement&&document.body.classList.contains("full"))toggleFull(false)});
+let pinch=null,pinchT=0,pinchAt=null;
+$("reader").addEventListener("wheel",e=>{
+  if(!e.ctrlKey||!BK||!document.body.contains(BK.box))return;e.preventDefault();
+  const box=BK.box;
+  if(pinch==null){const r=box.getBoundingClientRect();pinchAt={x:e.clientX,y:e.clientY};box.style.transformOrigin=(e.clientX-r.left)+"px "+(e.clientY-r.top)+"px"}
+  pinch=Math.max(.5,Math.min(4,(pinch??zoom)*Math.exp(-e.deltaY*0.01)));
+  box.style.transform="scale("+(pinch/zoom)+")";
+  clearTimeout(pinchT);pinchT=setTimeout(()=>{const v=pinch,f=pinchAt;pinch=null;pinchAt=null;applyZoom(v,f)},220);
+},{passive:false});
+function showPdf(mode,goto){
+  if(pageObs){pageObs.disconnect();pageObs=null}if(farObs){farObs.disconnect();farObs=null}BK=null;
+  const R=$("reader");R.replaceChildren();R.scrollTop=0;
+  const col=el("div",mode==="bok"?"col book":"col");R.append(col);
+  const back=el("button","btn ghost back","← Liste");back.onclick=()=>$("main").classList.remove("reading");col.append(back);
+  const meta=el("div","meta tb");meta.append(el("span",null,"PDF · "+lastName+" · "+lastPdf.numPages+" sider"));
+  const tg=el("span","seg");for(const [k,n] of [["bok","Bok"],["tekst","Tekst"]]){const b=el("button","chip",n);b.setAttribute("aria-pressed",String(k===mode));b.onclick=()=>showPdf(k);tg.append(b)}
+  meta.append(tg);
+  if(mode==="bok"){
+    const z=el("span","seg");const cur=()=>books.find(x=>x.id===lastId)?.page||1;
+    const set=v=>applyZoom(v);
+    const minus=el("button","chip","−");minus.title="Mindre";minus.onclick=()=>set(zoom-.2);
+    const lbl=el("button","chip zl",Math.round(zoom*100)+" %");lbl.title="Tilpass bredden";lbl.onclick=()=>set(1);
+    const plus=el("button","chip","+");plus.title="Større";plus.onclick=()=>set(zoom+.2);
+    const fs=el("button","chip",document.body.classList.contains("full")?"Avslutt fullskjerm":"Fullskjerm");fs.onclick=()=>toggleFull();
+    z.append(minus,lbl,plus,fs);meta.append(z);
+  }
+  if(mode==="bok")R.insertBefore(meta,col);else col.append(meta);
+  const h=el("h2");tokens(lastName.replace(/\.pdf$/i,""),h);col.append(h);
+  if(mode==="bok")bookView(col,goto);else textView(col);
+}
+let farObs=null,BK=null;const mctx=document.createElement("canvas").getContext("2d");
+const baseW=()=>Math.min(900,$("reader").clientWidth-40);
+async function bookView(col,goto){
+  col.append(el("p","note","Klikk på et ord, eller marker en setning, for å se det på tyrkisk."));
+  if(farObs)farObs.disconnect();
+  const W=Math.round(baseW()*zoom);col.style.maxWidth=Math.max(940,W+2)+"px";
+  const v0=(await lastPdf.getPage(1)).getViewport({scale:1});const box=el("div","pages");col.append(box);BK={col,box,W};
+  pageObs=new IntersectionObserver(es=>{for(const en of es)if(en.isIntersecting&&!en.target.dataset.done){en.target.dataset.done=1;drawPage(en.target)}},{root:$("reader"),rootMargin:"700px 0px"});
+  farObs=new IntersectionObserver(es=>{for(const en of es)if(!en.isIntersecting&&en.target.dataset.done)unloadPage(en.target)},{root:$("reader"),rootMargin:"3000px 0px"});
+  const frag=document.createDocumentFragment();
+  for(let n=1;n<=lastPdf.numPages;n++){
+    const d=el("div","page");d.dataset.n=n;d.dataset.w1=v0.width;d.dataset.h1=v0.height;sizePage(d,W);frag.append(d);
+  }
+  box.append(frag);box.querySelectorAll(".page").forEach(d=>{pageObs.observe(d);farObs.observe(d)});
+  if(goto>1)col.querySelector('.page[data-n="'+goto+'"]')?.scrollIntoView();
+  const R=$("reader");let tm=0;
+  R.onscroll=()=>{clearTimeout(tm);tm=setTimeout(()=>{const cur=curPage();
+    const b=books.find(x=>x.id===lastId);if(b&&cur&&b.page!==cur){b.page=cur;b.at=Date.now();saveBooks();if(topic==="bok")renderList()}
+  },400)};
+}
+function sizePage(d,W){const sc=W/+d.dataset.w1;d.dataset.sc=sc;d.style.width=W+"px";d.style.height=(+d.dataset.h1*sc)+"px"}
+function curPage(){const R=$("reader"),y=R.getBoundingClientRect().top+R.clientHeight/3;let cur=0;
+  for(const d of BK?.box.querySelectorAll(".page")||[]){if(d.getBoundingClientRect().top<=y)cur=+d.dataset.n;else break}return cur||1}
+function unloadPage(d){try{d._task?.cancel()}catch{}d._task=null;d.querySelectorAll("canvas,.tl").forEach(x=>x.remove());delete d.dataset.done}
+async function drawPage(d,redraw){
+  const gen=(d._gen=(d._gen||0)+1);
+  const pg=await lastPdf.getPage(+d.dataset.n);const v1=pg.getViewport({scale:1});
+  if(+d.dataset.w1!==v1.width||+d.dataset.h1!==v1.height){d.dataset.w1=v1.width;d.dataset.h1=v1.height;sizePage(d,BK.W)}
+  const sc=+d.dataset.sc;const vp=pg.getViewport({scale:sc});
+  const dpr=Math.max(.5,Math.min(devicePixelRatio||1,2,Math.sqrt(4.5e6/(vp.width*vp.height))));
+  const c=document.createElement("canvas");c.width=Math.round(vp.width*dpr);c.height=Math.round(vp.height*dpr);
+  try{d._task?.cancel()}catch{}
+  const task=pg.render({canvasContext:c.getContext("2d",{alpha:false}),viewport:vp,transform:dpr!==1?[dpr,0,0,dpr,0,0]:null});d._task=task;
+  try{await task.promise}catch(e){return}
+  if(gen!==d._gen||!d.dataset.done)return;
+  const oldTl=d.querySelector(".tl");
+  if(redraw&&oldTl){d.querySelectorAll("canvas").forEach(x=>x.remove());d.insertBefore(c,oldTl);d._task=null;return}
+  d.querySelectorAll("canvas").forEach(x=>x.remove());d.prepend(c);d._task=null;
+  const tc=await pg.getTextContent();if(gen!==d._gen||!d.dataset.done)return;
+  const tl=el("div","tl");const fr=document.createDocumentFragment();let k=0;
+  for(const it of tc.items){
+    if(++k%250===0){await new Promise(r=>setTimeout(r));if(gen!==d._gen||!d.dataset.done)return}
+    if(!it.str.trim())continue;
+    const tx=pdfjsLib.Util.transform(vp.transform,it.transform);const fh=Math.hypot(tx[2],tx[3]);if(!fh)continue;
+    const sp=el("span");sp.style.left=tx[4]+"px";sp.style.top=(tx[5]-fh)+"px";sp.style.fontSize=fh+"px";
+    mctx.font=fh+"px sans-serif";const have=mctx.measureText(it.str).width,want=it.width*sc;
+    if(have>0&&want>0)sp.style.transform="scaleX("+(want/have).toFixed(4)+")";
+    tokens(it.str,sp);fr.append(sp);
+  }
+  tl.append(fr);tl.dataset.ctx=tc.items.map(i=>i.str).join(" ").slice(0,1500);tl.dataset.sc=sc;
+  d.querySelectorAll(".tl").forEach(x=>x.remove());d.append(tl);
+}
+function applyZoom(v,focal){
+  if(!BK||!document.body.contains(BK.box))return;
+  BK.box.style.transform="";
+  zoom=Math.round(Math.max(.5,Math.min(4,v))*100)/100;store.set("nl-zoom",zoom);
+  const R=$("reader"),rr=R.getBoundingClientRect();const pages=[...BK.box.querySelectorAll(".page")];if(!pages.length)return;
+  const fx=focal?.x??rr.left+rr.width/2,fy=focal?.y??rr.top+rr.height/2;
+  let anchor=pages.find(d=>d.getBoundingClientRect().bottom>=fy)||pages[pages.length-1];
+  const ar=anchor.getBoundingClientRect(),rx=(fx-ar.left)/ar.width,ry=(fy-ar.top)/ar.height;
+  const W=Math.round(baseW()*zoom);BK.W=W;BK.col.style.maxWidth=Math.max(940,W+2)+"px";
+  for(const d of pages){sizePage(d,W);const tl=d.querySelector(".tl");
+    if(tl){tl.style.transformOrigin="0 0";tl.style.transform="scale("+(+d.dataset.sc/+tl.dataset.sc)+")"}}
+  const nr=anchor.getBoundingClientRect();
+  R.scrollLeft+=nr.left+rx*nr.width-fx;R.scrollTop+=nr.top+ry*nr.height-fy;
+  document.querySelectorAll(".zl").forEach(b=>b.textContent=Math.round(zoom*100)+" %");
+  // sharpen what is on screen once zooming pauses, drop the rest
+  clearTimeout(applyZoom.t);applyZoom.t=setTimeout(()=>{const top=R.getBoundingClientRect().top;
+    for(const d of pages){if(!d.dataset.done)continue;const r=d.getBoundingClientRect();
+      if(r.bottom>top-700&&r.top<top+R.clientHeight+700)drawPage(d,true);else unloadPage(d)}},180);
+}
+async function textView(col){
+  const wait=el("p","note","Leser PDF…");col.append(wait);
+  let n=0;
+  for(let p=1;p<=Math.min(lastPdf.numPages,60);p++){
+    const tc=await (await lastPdf.getPage(p)).getTextContent();
+    let txt="";for(const it of tc.items){txt+=it.str+(it.hasEOL?"\n":" ")}
+    const paras=txt.split(/\n\s*\n|(?<=[.!?])\s*\n(?=[A-ZÆØÅ])/).map(t=>t.replace(/-\n/g,"").replace(/\s+/g," ").trim()).filter(t=>t.length>2);
+    if(lastPdf.numPages>1)col.append(el("div","meta","Side "+p));
+    paras.forEach(t=>{para(t,col);n++});
+  }
+  wait.remove();if(!n)col.append(el("p","note","Denne PDF-en har ingen tekst som kan leses (kan være et skannet bilde)."));
+}
+
+function tokens(text,into){
+  for(const part of text.split(/(\s+)/)){
+    if(!part.trim()){into.append(part);continue}
+    const m=part.match(/^([^\p{L}\p{N}]*)([\p{L}\p{N}'’-]+)([^\p{L}\p{N}]*)$/u);
+    if(!m){into.append(part);continue}
+    into.append(m[1]);const s=el("span","w",m[2]);s.dataset.w=m[2];into.append(s,m[3]);
+  }
+}
+function para(text,box,cls){
+  const p=el("p",cls||"p");tokens(text,p);box.append(p);
+  const b=el("button","tr","Vis på tyrkisk");
+  b.onclick=async()=>{
+    b.textContent="Oversetter…";
+    try{const t=el("p","trt",await translate(text));if(OWN[text.toLowerCase().trim()])t.classList.add("own");const wrap=el("div","trw");b.replaceWith(wrap);
+      const eb=editBtn(t,()=>({key:text,no:text,toWords:false}));eb.classList.add("tr");eb.classList.remove("btn","ghost");wrap.append(t,eb)}
+    catch(e){b.textContent="Oversettelsen feilet, prøv igjen"}
+  };
+  const l=el("button","tr","Les høyt");l.style.marginLeft="14px";l.onclick=()=>speak(text);
+  box.append(b,l);
+}
+
+async function openArticle(i){
+  $("reader").onscroll=null;current=i;renderList();$("main").classList.add("reading");
+  const R=$("reader");R.replaceChildren();R.scrollTop=0;
+  const col=el("div","col");R.append(col);
+  const back=el("button","btn ghost back","← Liste");back.onclick=()=>$("main").classList.remove("reading");col.append(back);
+  const meta=el("div","meta");meta.append(el("span",null,NAME[i.t]+" · "+i.s+(i.d?" · "+when(i.d):"")));
+  if(/^https:\/\//.test(i.link)){const a=el("a",null,"Åpne på nettsiden");a.href=i.link;a.target="_blank";a.rel="noopener";meta.append(a)}
+  col.append(meta);
+  const h=el("h2");tokens(i.title,h);col.append(h);
+  if(i.desc)para(i.desc,col,"lead");
+  const body=el("div");col.append(body);
+  const wait=el("p","note","Henter hele saken…");body.append(wait);
+  try{
+    const html=await get(i.link);
+    const doc=new DOMParser().parseFromString(html,"text/html");
+    if(!i.title){i.title=(doc.querySelector('meta[property="og:title"]')?.content||doc.querySelector("h1")?.textContent||doc.title||new URL(i.link).host).replace(/\s+/g," ").trim();tokens(i.title,h);
+      if(!i.desc)i.desc=(doc.querySelector('meta[property="og:description"]')?.content||doc.querySelector('meta[name="description"]')?.content||"").trim().slice(0,320);
+      if(i.desc)para(i.desc,col,"lead"),col.append(body);saveLink(i);renderList()}
+    const root=doc.querySelector("article")||doc.querySelector("main")||doc.body;
+    const ps=[...root.querySelectorAll("p")].map(p=>p.textContent.replace(/\s+/g," ").trim()).filter(t=>t.length>40&&!/cookie|informasjonskapsler|abonn/i.test(t));
+    const uniq=[...new Set(ps)].filter(t=>t!==i.desc).slice(0,40);
+    wait.remove();
+    if(!uniq.length)body.append(el("p","note","Saken kunne ikke åpnes i appen (kan kreve abonnement). Les den med «Åpne på nettsiden»."));
+    uniq.forEach(t=>para(t,body));
+  }catch(e){wait.textContent="Kunne ikke hente hele saken. Ingressen står over; hele saken finner du med «Åpne på nettsiden»."}
+}
+
+async function gtrans(text,dict){
+  const url="https://translate.googleapis.com/translate_a/single?client=gtx&sl=no&tl=tr&hl=tr&dt=t"+(dict?"&dt=bd":"")+"&q="+encodeURIComponent(text.slice(0,1800));
+  const j=desktop?.childProcess?JSON.parse(await get(url)):await (await fetch(url)).json();const tr=(j[0]||[]).map(x=>x&&x[0]||"").join("").trim();
+  if(!tr)throw new Error("empty");
+  const alt=dict&&Array.isArray(j[1])?j[1].slice(0,2).map(d=>d[0]+": "+(d[1]||[]).slice(0,3).join(", ")).join(" · "):"";
+  return {tr,alt};
+}
+async function translate(text){
+  const own=OWN[text.toLowerCase().trim()];if(own)return own;
+  try{return (await gtrans(text)).tr}catch(e){}
+  if(sample){const r=await sample("Translate this Norwegian text into natural Turkish. Reply with the translation only.\n\n"+text,{modelTier:"quick"});return r.text.trim()}
+  throw new Error("no translator");
+}
+const ELECTRON=location.protocol==="file:"&&/Electron/.test(navigator.userAgent);
+const OFFLINE=location.protocol==="file:"&&!ELECTRON;
+let ORD=null;
+async function loadOrdbok(){
+  if(window.ORDBOK){ORD=window.ORDBOK;return}
+  try{const c=await idbDo("readonly",st=>st.get("__ordbok"));if(c){ORD=c}}catch{}
+  try{const r=await fetch("ordbok.json");if(r.ok){const j=await r.json();ORD=j;try{await idbDo("readwrite",st=>st.put(j,"__ordbok"))}catch{}}}catch{}
+}
+const SUF=["enes","ende","ene","ane","ere","est","ets","ens","ers","het","ste","te","de","er","en","et","ar","as","es","a","e","r","s","t"];
+function lookup(word){
+  if(!ORD)return null;const w0=word.toLowerCase().replace(/[’']/g,"");const W=ORD.w,F=ORD.f;
+  const tryw=w=>W[w]?{w,e:W[w]}:(F[w]&&W[F[w]]?{w:F[w],e:W[F[w]]}:null);
+  let r=tryw(w0);if(r)return r;
+  const hits=[];const NOUN=["et","en","ene","ane","ets","ens","enes","a"];
+  const take=(x,sc)=>{if(x){const h=hits.find(y=>y.w===x.w);if(h)h.sc=Math.max(h.sc,sc);else hits.push({...x,sc})}};
+  for(const sfx of SUF){if(w0.length-sfx.length>=2&&w0.endsWith(sfx)){const b=w0.slice(0,-sfx.length);const nb=NOUN.includes(sfx)?2:0;
+    let x=tryw(b);if(x)take(x,x.w.length+nb);x=tryw(b+"e");if(x)take(x,x.w.length);if(/(.)\1$/.test(b)){x=tryw(b.slice(0,-1));if(x)take(x,x.w.length+nb)}}}
+  if(hits.length){hits.sort((p,q)=>q.sc-p.sc);return {...hits[0],more:hits.slice(1,3)}}
+  return null;
+}
+function shortMeaning(t){return t.replace(/^\([^)]*\)\s*/,"").replace(/^\([^)]*\)\s*/,"").split(/[;]/)[0].slice(0,70).trim()}
+function dictBox(hit){
+  const box=el("div","dict");
+  box.append(el("div","dh",hit.w+"  ·  ordbok"));
+  for(const [pos,b,t,ex] of hit.e.slice(0,4)){
+    const d=el("div","de");const meta=[pos,b?"("+b+")":""].filter(Boolean).join(" ");
+    if(meta)d.append(el("span","dp",meta+" "));d.append(el("span",null,t));box.append(d);
+    if(ex&&ex.length){const ul=el("ul","dx");ex.slice(0,4).forEach(x=>ul.append(el("li",null,x)));
+      if(ex.length>4){const more=el("li","dm","+ "+(ex.length-4)+" eksempler til");more.onclick=ev=>{ev.stopPropagation();more.remove();ex.slice(4).forEach(x=>ul.append(el("li",null,x)))};ul.append(more)}
+      box.append(ul)}
+  }
+  for(const m of hit.more||[]){box.append(el("div","dh","Også: "+m.w));const d=el("div","de");d.append(el("span","dp",m.e[0][0]+" "),el("span",null,m.e[0][2]));box.append(d)}
+  return box;
+}
+let ttsProc=null;
+let ttsAudio=null,ttsGen=0;
+function stopSpeak(){try{ttsProc?.kill()}catch{}ttsProc=null;ttsGen++;try{ttsAudio?.pause()}catch{}ttsAudio=null;try{speechSynthesis.cancel()}catch{}}
+function synth(text){try{const u=new SpeechSynthesisUtterance(text);u.lang="nb-NO";const v=speechSynthesis.getVoices().find(v=>/^(nb|no|nn)/i.test(v.lang));if(v)u.voice=v;speechSynthesis.speak(u)}catch{}}
+async function playGoogle(text){const g=ttsGen;for(const c of chunks(text)){if(g!==ttsGen)return;
+  await new Promise((ok,no)=>{const a=new Audio("https://translate.google.com/translate_tts?ie=UTF-8&tl=no&client=tw-ob&q="+encodeURIComponent(c));ttsAudio=a;a.onended=ok;a.onerror=no;a.play().catch(no)})}}
+function chunks(t){const out=[];let cur="";for(const w of t.replace(/\s+/g," ").trim().split(" ")){if((cur+" "+w).trim().length>180&&cur){out.push(cur);cur=w}else cur=(cur+" "+w).trim()}if(cur)out.push(cur);return out}
+function speak(text){
+  stopSpeak();text=String(text||"").slice(0,3000);if(!text.trim())return;
+  if(desktop?.childProcess){
+    const ua="'Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) AppleWebKit/605.1.15 Safari/605.1.15'";
+    const cmd=chunks(text).map((c,i)=>{const f='"${TMPDIR:-/tmp}/nl_tts_'+i+'.mp3"';const u="https://translate.google.com/translate_tts?ie=UTF-8&tl=no&client=tw-ob&q="+encodeURIComponent(c);
+      return "( curl -sL --max-time 15 -A "+ua+" "+escq(u)+" -o "+f+" && [ -s "+f+" ] && afplay "+f+" ) || say -v Nora "+escq(c)}).join("; ");
+    try{ttsProc=desktop.childProcess.spawn("/bin/sh",["-c",cmd]);return}catch(e){}
+  }
+  if(navigator.onLine!==false){playGoogle(text).catch(()=>{if(!ttsAudio||true)synth(text)});return}
+  synth(text);
+}
+function escq(u){return "'"+u.replace(/'/g,"'\\''")+"'"}
+async function get(url){
+  if(!/^https?:\/\//.test(url))throw new Error("bad url");
+  if(!desktop?.childProcess){
+    try{return await fetchT(url,8000)}catch(e){}
+    let last;for(const p of proxies()){try{return await fetchT(p.includes("{url}")?p.replace("{url}",encodeURIComponent(url)):p+encodeURIComponent(url),20000)}catch(e){last=e}}
+    throw last||new Error("fetch");
+  }
+  const r=await desktop.childProcess.exec("curl -sL --compressed --max-time 20 -A 'Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) AppleWebKit/605.1.15 Safari/605.1.15' "+escq(url),{timeout:25000});
+  if(!r.stdout)throw new Error("empty");return r.stdout;
+}
+function proxies(){return [store.get("nl-proxy",""),"https://corsproxy.io/?url=","https://api.allorigins.win/raw?url="].filter(Boolean)}
+async function fetchT(u,ms){const c=new AbortController();const t=setTimeout(()=>c.abort(),ms);try{const r=await fetch(u,{signal:c.signal});if(!r.ok)throw new Error("http "+r.status);const x=await r.text();if(!x||x.length<50)throw new Error("empty");return x}finally{clearTimeout(t)}}
+const strip=s=>new DOMParser().parseFromString(s||"","text/html").body.textContent.replace(/\s+/g," ").trim();
+function parseHtml(html,f){
+  const d=new DOMParser().parseFromString(html,"text/html");const base=new URL(f.u);const seen=new Set();const out=[];
+  for(const a of d.querySelectorAll("main a[href], article a[href], a[href]")){
+    const t=a.textContent.replace(/\s+/g," ").trim();if(t.length<30||t.length>220)continue;
+    let u;try{u=new URL(a.getAttribute("href"),base)}catch{continue}
+    if(u.host!==base.host||u.pathname.split("/").filter(Boolean).length<2||/\/(en|arkiv|tag|tema|forfatter|search|kontakt|annonse)/.test(u.pathname))continue;
+    const link=u.origin+u.pathname;if(seen.has(link))continue;seen.add(link);
+    const tm=a.closest("article,li,div")?.querySelector("time[datetime]")?.getAttribute("datetime")||"";
+    out.push({title:t.replace(/(Nyheter|Fag|Forskning|Debatt|Quiz)$/,"").trim(),link,d:tm,desc:"",s:f.s,t:f.t});if(out.length>=15)break;
+  }
+  return out;
+}
+function parseFeed(xml,f){
+  if(f.html)return parseHtml(xml,f);
+  const d=new DOMParser().parseFromString(xml,"text/xml");const out=[];
+  for(const n of [...d.querySelectorAll("item,entry")].slice(0,15)){
+    const q=s=>n.querySelector(s)?.textContent||"";
+    const link=q("link")||n.querySelector("link")?.getAttribute("href")||"";
+    const it={title:strip(q("title")),link:link.trim(),d:q("pubDate")||q("published")||q("updated")||q("date"),desc:strip(q("description")||q("summary")).slice(0,320),s:f.s,t:f.t};
+    if(!it.title||!/^https:\/\//.test(it.link))continue;
+    const txt=it.title+" "+it.desc;
+    if(f.t==="mix"){it.t=HEL.test(txt)?"helse":GEL.test(txt)?"gelisim":"";if(!it.t)continue}
+    else if((f.t==="norge"||f.t==="oslo")&&HEL.test(txt))it.t="helse";
+    out.push(it);
+  }
+  return out;
+}
+async function refresh(){
+  const btn=$("refresh");btn.disabled=true;btn.textContent="…";
+  const res=await Promise.allSettled(FEEDS.map(async f=>parseFeed(await get(f.u),f)));
+  const all=res.flatMap(r=>r.status==="fulfilled"?r.value:[]);
+  const now=new Date().toUTCString();all.forEach(i=>{if(!i.d||isNaN(new Date(i.d)))i.d=now});
+  const seen=new Set();const fresh=all.filter(i=>!seen.has(i.link)&&seen.add(i.link)).sort((a,b)=>(new Date(b.d)||0)-(new Date(a.d)||0));
+  btn.disabled=false;btn.textContent="↻";
+  if(fresh.length){items=fresh;stampAt=Date.now();store.set("nl-items",items.slice(0,150));store.set("nl-stamp",stampAt)}
+  stamp();renderList();
+  if(!current&&items.length&&innerWidth>760)openArticle(items.find(i=>topic==="all"||i.t===topic)||items[0]);
+  if(!fresh.length)$("list").prepend(el("p","note","Fikk ikke kontakt med nyhetskildene. Sjekk internett og trykk Oppdater."));
+}
+function stamp(){$("stamp").textContent=stampAt?"Oppdatert: "+new Date(stampAt).toLocaleTimeString("nb-NO",{hour:"2-digit",minute:"2-digit"}):""}
+
+function showPop(span){
+  document.querySelectorAll(".w.on").forEach(x=>x.classList.remove("on"));span.classList.add("on");
+  const word=span.dataset.w;let ctx=span.parentElement.textContent.slice(0,400);const tl=span.closest(".tl");if(tl&&tl.dataset.ctx){const full=tl.dataset.ctx,i=full.indexOf(span.parentElement.textContent);if(i>=0)ctx=full.slice(Math.max(0,i-150),i+250)}
+  const P=$("pop");P.replaceChildren();P.hidden=false;
+  const r=span.getBoundingClientRect();const top=r.bottom+8+150>innerHeight?r.top-160:r.bottom+8;
+  P.style.top=Math.max(8,top)+"px";P.style.left=Math.min(Math.max(8,r.left),innerWidth-336)+"px";
+  P.append(el("div","no",word));const tk=el("div","tk","…");const gf=el("div","gf");P.append(tk,gf);
+  const st=el("div","gf st");let key=word.toLowerCase(),no=word;
+  const row=el("div","row");const save=editBtn(tk,()=>({key,no}),st);const close=el("button","btn ghost","Lukk");
+  const whole=el("button","btn ghost","Hele setningen");
+  whole.onclick=ev=>{ev.stopPropagation();const tl=span.closest(".tl");const src=tl?tl.dataset.ctx||"":span.parentElement.textContent;
+    const line=span.parentElement.textContent;let i=src.indexOf(line);if(i<0)i=0;const pos=i+Math.max(0,line.indexOf(word));
+    let a=pos;while(a>0&&!/[.!?]/.test(src[a-1]))a--;let b=pos;while(b<src.length&&!/[.!?]/.test(src[b]))b++;
+    const sent=src.slice(a,b+1).replace(/\s+/g," ").trim()||line;showSelPop({t:sent},span.getBoundingClientRect())};
+  const lw=el("button","btn ghost","Lytt");lw.onclick=ev=>{ev.stopPropagation();speak(word)};
+  row.append(save,lw,whole,close);P.append(st,row);
+  close.onclick=hidePop;
+  const own=()=>OWN[key]||OWN[word.toLowerCase()];
+  const showOwn=()=>{const o=own();if(o){tk.textContent=o;tk.classList.add("own")}return o};
+  const hit=lookup(word);
+  if(hit){key=hit.w.toLowerCase();no=hit.w;P.insertBefore(dictBox(hit),row);
+    const mine=showOwn();if(!mine)tk.textContent=shortMeaning(hit.e[0][2]);
+    if(!words.some(w=>w.no===no)){words.unshift({no,tr:mine||shortMeaning(hit.e[0][2]),ex:ctx.slice(0,160),box:0});store.set("nl-words",words)}
+    st.textContent=mine?"Din oversettelse · lagt til i ordkort ✓":"Lagt til i ordkort ✓";gf.textContent="";
+    gtrans(word).then(g=>{gf.textContent="Google: "+g.tr}).catch(()=>{});
+    return}
+  const wordP=gtrans(word,true).then(g=>({tr:g.tr,tur:g.alt})).catch(()=>{if(!sample)throw new Error("none");return sample.json('Norwegian word "'+word+'" in this sentence: "'+ctx+'". Return JSON {"tr": Turkish meaning in this context (1-4 words), "grunnform": dictionary form in Norwegian, "tur": word class in Norwegian (substantiv, verb, adjektiv...)}. JSON only.',{modelTier:"quick"})});
+  if(showOwn())st.textContent="Din oversettelse";
+  wordP.then(j=>{no=j.grunnform||word;key=no.toLowerCase();if(!showOwn())tk.textContent=j.tr||"?";gf.textContent=[j.grunnform&&j.grunnform!==word?"Grunnform: "+j.grunnform:"",j.tur||""].filter(Boolean).join(" · ");
+     const ex=ctx.length>160?ctx.slice(Math.max(0,ctx.indexOf(word)-60),ctx.indexOf(word)+100).trim():ctx;
+     if(j.tr&&!words.some(w=>w.no===no)){words.unshift({no,tr:own()||j.tr,ex,box:0});store.set("nl-words",words)}
+     st.textContent=(own()?"Din oversettelse · ":"")+"Lagt til i ordkort ✓"})
+   .catch(()=>{if(!showOwn())tk.textContent="Fant ikke betydningen. Trykk «Endre» for å skrive den selv."});
+}
+function hidePop(){$("pop").hidden=true;document.querySelectorAll(".w.on").forEach(x=>x.classList.remove("on"))}
+function selText(){const s=getSelection();const t=s&&!s.isCollapsed?s.toString().replace(/\s+/g," ").trim():"";return t.includes(" ")&&s.anchorNode&&$("reader").contains(s.anchorNode)?{t,s}:null}
+function showSelPop(sel,rect){
+  hidePop();const r=rect||sel.s.getRangeAt(0).getBoundingClientRect();
+  const P=$("pop");P.replaceChildren();P.hidden=false;
+  const top=r.bottom+8+200>innerHeight?Math.max(8,r.top-210):r.bottom+8;
+  P.style.top=top+"px";P.style.left=Math.min(Math.max(8,r.left),innerWidth-336)+"px";
+  P.append(el("div","gf",sel.t.length>140?sel.t.slice(0,140)+"…":sel.t));const tk=el("div","tk","Oversetter…");P.append(tk);
+  const row=el("div","row");const close=el("button","btn ghost","Lukk");close.onclick=hidePop;
+  const ls=el("button","btn ghost","Lytt");ls.onclick=ev=>{ev.stopPropagation();speak(sel.t)};
+  const eb=editBtn(tk,()=>({key:sel.t,no:sel.t,toWords:sel.t.length<=300}));row.append(eb,ls,close);P.append(row);
+  const add=el("div","gf");P.insertBefore(add,row);
+  translate(sel.t.slice(0,1800)).then(tr=>{tk.textContent=tr;if(OWN[sel.t.toLowerCase().trim()])tk.classList.add("own");
+    if(sel.t.length<=300&&tr&&!words.some(w=>w.no===sel.t)){words.unshift({no:sel.t,tr,box:0});store.set("nl-words",words)}
+    add.textContent=sel.t.length<=300?"Lagt til i ordkort ✓":"For langt for et ordkort"}).catch(()=>{tk.textContent="Oversettelsen feilet, prøv igjen."});
+}
+let selT=0;document.addEventListener("selectionchange",()=>{if(!matchMedia("(pointer:coarse)").matches)return;clearTimeout(selT);selT=setTimeout(()=>{const sel=selText();if(sel)showSelPop(sel)},700)});
+document.addEventListener("mouseup",e=>{if(e.target.closest("#pop"))return;setTimeout(()=>{const sel=selText();if(sel)showSelPop(sel)},0)});
+document.addEventListener("click",e=>{if(selText())return;const w=e.target.closest(".w");if(w){showPop(w);return}if(!e.target.closest("#pop"))hidePop()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")hidePop();
+  if((e.key==="f"||e.key==="F")&&!e.metaKey&&!e.ctrlKey&&!/INPUT|TEXTAREA/.test(document.activeElement?.tagName||"")&&lastPdf&&document.querySelector(".book")){e.preventDefault();toggleFull();return}
+  if(e.key==="Escape"&&document.body.classList.contains("full")){toggleFull(false);return}
+  if(lastPdf&&(e.metaKey||e.ctrlKey)&&document.querySelector(".book")&&["=","+","-","0"].includes(e.key)){e.preventDefault();applyZoom(e.key==="0"?1:zoom+(e.key==="-"?-.2:.2))}});
+
+function icon(){
+  const c=document.createElement("canvas");c.width=c.height=256;const g=c.getContext("2d");
+  g.fillStyle="#0b1f4b";g.beginPath();g.roundRect(16,16,224,224,52);g.fill();
+  g.fillStyle="#ffffff";g.beginPath();g.moveTo(128,86);g.quadraticCurveTo(92,70,52,78);g.lineTo(52,186);g.quadraticCurveTo(92,178,128,194);g.closePath();g.fill();
+  g.beginPath();g.moveTo(128,86);g.quadraticCurveTo(164,70,204,78);g.lineTo(204,186);g.quadraticCurveTo(164,178,128,194);g.closePath();g.fill();
+  g.strokeStyle="#0b1f4b";g.lineWidth=5;g.beginPath();g.moveTo(128,88);g.lineTo(128,192);g.stroke();
+  g.strokeStyle="#c5cde0";g.lineWidth=6;for(let i=0;i<4;i++){g.beginPath();g.moveTo(68,104+i*20);g.lineTo(112,108+i*20);g.stroke();g.beginPath();g.moveTo(144,108+i*20);g.lineTo(188,104+i*20);g.stroke()}
+  g.fillStyle="#c8102e";g.beginPath();g.moveTo(166,62);g.lineTo(190,62);g.lineTo(190,118);g.lineTo(178,106);g.lineTo(166,118);g.closePath();g.fill();
+  return c.toDataURL("image/png");
+}
+
+function emptyReader(title,text,btn){
+  const R=$("reader");R.replaceChildren();const e=el("div","empty");e.append(el("h3",null,title),el("p",null,text));if(btn)e.append(btn);R.append(e);
+}
+
+function saveLink(i){links=[i,...links.filter(x=>x.link!==i.link)].slice(0,60);store.set("nl-links",links)}
+function openLink(u){u=u.trim();const m=u.match(/https?:\/\/\S+/);if(!m)return false;
+  const i={t:"lenker",s:new URL(m[0]).host.replace(/^www\./,""),link:m[0].replace(/[).,]+$/,""),title:"",desc:"",d:new Date().toUTCString()};
+  const old=links.find(x=>x.link===i.link);openArticle(old||i);return true}
+function openPasted(text,title){
+  current={link:"text"};$("main").classList.add("reading");const R=$("reader");R.replaceChildren();R.scrollTop=0;
+  const col=el("div","col");R.append(col);const back=el("button","btn ghost back","← Liste");back.onclick=()=>$("main").classList.remove("reading");col.append(back);
+  col.append(el("div","meta","Din tekst"));const h=el("h2");tokens(title||"Innlimt tekst",h);col.append(h);
+  text.split(/\n\s*\n|\n(?=[A-ZÆØÅ])/).map(t=>t.replace(/\s+/g," ").trim()).filter(Boolean).forEach(t=>para(t,col))}
+function linkPanel(){
+  current=null;$("main").classList.add("reading");const R=$("reader");R.replaceChildren();R.scrollTop=0;
+  const w=el("div","lp");const back=el("button","btn ghost back","← Liste");back.onclick=()=>$("main").classList.remove("reading");w.append(back);
+  w.append(el("h3",null,"Les en artikkel fra nettet"),el("p","note","Lim inn lenken til en norsk artikkel. Den åpnes her, og hvert ord kan trykkes på."));
+  const f=el("div","f");const inp=el("input");inp.id="lpUrl";inp.type="url";inp.placeholder="https://www.nrk.no/…";const go=el("button","btn","Åpne");
+  const run=()=>{if(!openLink(inp.value)){inp.value="";inp.placeholder="Det var ikke en lenke"}};go.onclick=run;inp.onkeydown=e=>{if(e.key==="Enter")run()};f.append(inp,go);w.append(f);
+  w.append(el("h4",null,"Eller lim inn tekst"));const ta=el("textarea");ta.id="lpText";ta.placeholder="Lim inn norsk tekst her";const tb=el("button","btn ghost","Les teksten");
+  tb.onclick=()=>{if(ta.value.trim())openPasted(ta.value)};w.append(ta,tb);
+  const base=location.origin+location.pathname;const bm="javascript:location.href='"+base+"?url='+encodeURIComponent(location.href)";
+  const d=el("details");d.append(el("summary",null,"Åpne rett fra nettleseren"));
+  d.append(el("p","note","Android: installer appen (Legg til på startskjermen), så finner du «Norsk lesing» når du trykker Del på en artikkel."));
+  d.append(el("p","note","iPhone, iPad og PC: lag et bokmerke og bytt adressen til denne koden. Trykk på bokmerket når du leser en artikkel."));
+  const bi=el("input");bi.id="lpBm";bi.readOnly=true;bi.value=bm;bi.onclick=()=>bi.select();const cb=el("button","btn ghost","Kopier koden");cb.style.marginTop="8px";
+  cb.onclick=()=>{navigator.clipboard?.writeText(bm).then(()=>cb.textContent="Kopiert ✓").catch(()=>{bi.select()})};d.append(bi,cb);w.append(d);
+  const d2=el("details");d2.append(el("summary",null,"Avansert: egen proxy"));
+  d2.append(el("p","note","Nyheter og artikler hentes gjennom en offentlig proxy. Har du din egen (f.eks. Cloudflare Worker), skriv adressen her, med {url} der lenken skal stå."));
+  const pi=el("input");pi.id="lpProxy";pi.placeholder="https://din-proxy.workers.dev/?url={url}";pi.value=store.get("nl-proxy","");pi.onchange=()=>store.set("nl-proxy",pi.value.trim());d2.append(pi);w.append(d2);
+  R.append(w);setTimeout(()=>inp.focus(),50)}
+$("linkBtn").onclick=linkPanel;
+function handleShare(){const q=new URLSearchParams(location.search);const u=q.get("url")||"",t=q.get("text")||"",ti=q.get("title")||"";
+  if(!u&&!t)return false;history.replaceState(null,"",location.pathname);
+  if(openLink(u)||openLink(t))return true;if(t.trim()){openPasted(t,ti);return true}return false}
+if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(()=>{});
+chips();stamp();renderList();loadOrdbok();
+emptyReader("Velg en sak","Velg en nyhet til venstre, eller åpne din egen fil med «PDF», eller en artikkel fra nettet med «Lenke». Klikk på et ord du ikke forstår: du ser det på tyrkisk, og det legges automatisk til i ordkortene dine. Bøkene dine ligger under «Mine bøker», og du fortsetter der du slapp. Marker en hel setning med musen for å oversette den; setningen blir også et ordkort.");
+
+(async()=>{
+  const use=n=>window.claude?.use?window.claude.use(n).catch(()=>null):Promise.resolve(null);
+  sample=await use("sample");
+  mcp=await use("mcp");if(mcp){syncDue();if(topic==="ord")renderList()}
+  desktop=await use("desktop");
+  const shared=handleShare();
+  if(OFFLINE){if(!items.length&&topic==="all"){topic="bok";chips();renderList()}if(!shared)emptyReader("Frakoblet utgave","Åpne siden fra nettadressen for å få nyheter. Her kan du lese PDF-ene dine.");return}
+  $("refresh").hidden=false;$("refresh").onclick=refresh;refresh();setInterval(refresh,30*60*1000);
+})();
+}
+</script>
+
+</body></html>
