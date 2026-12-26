@@ -516,12 +516,32 @@ async function openArticle(i){
   }catch(e){wait.textContent="Kunne ikke hente hele saken. Ingressen står over; hele saken finner du med «Åpne på nettsiden»."}
 }
 
+// Translation: Google first, by several roads, so one closed road doesn't stop it.
+const GT=[q=>"https://translate.googleapis.com/translate_a/single?client=gtx&sl=no&tl=tr&hl=tr&dt=t&dt=bd&q="+q,
+          q=>"https://clients5.google.com/translate_a/t?client=dict-chrome-ex&sl=no&tl=tr&q="+q];
+const TRC=store.get("nl-trc",{});
+function cacheTr(k,v){TRC[k]=v;const keys=Object.keys(TRC);if(keys.length>3000)keys.slice(0,500).forEach(x=>delete TRC[x]);store.set("nl-trc",TRC)}
+async function tget(url,ms){const c=new AbortController();const t=setTimeout(()=>c.abort(),ms);
+  try{const r=await fetch(url,{signal:c.signal});if(!r.ok)throw new Error("http "+r.status);const x=await r.text();if(!x)throw new Error("empty");return x}finally{clearTimeout(t)}}
+function parseG(txt){const j=JSON.parse(txt);let tr="",alt="";
+  if(Array.isArray(j)&&Array.isArray(j[0])&&Array.isArray(j[0][0])){tr=j[0].map(x=>x&&x[0]||"").join("");
+    if(Array.isArray(j[1]))alt=j[1].slice(0,2).map(d=>d[0]+": "+(d[1]||[]).slice(0,3).join(", ")).join(" · ")}
+  else if(Array.isArray(j)){tr=j.map(x=>Array.isArray(x)?x[0]:typeof x==="string"?x:"").join(" ")}
+  else if(j&&j.sentences){tr=j.sentences.map(x=>x.trans||"").join("")}
+  tr=String(tr||"").trim();if(!tr)throw new Error("empty");return {tr,alt}}
 async function gtrans(text,dict){
-  const url="https://translate.googleapis.com/translate_a/single?client=gtx&sl=no&tl=tr&hl=tr&dt=t"+(dict?"&dt=bd":"")+"&q="+encodeURIComponent(text.slice(0,1800));
-  const j=desktop?.childProcess?JSON.parse(await get(url)):await (await fetch(url)).json();const tr=(j[0]||[]).map(x=>x&&x[0]||"").join("").trim();
-  if(!tr)throw new Error("empty");
-  const alt=dict&&Array.isArray(j[1])?j[1].slice(0,2).map(d=>d[0]+": "+(d[1]||[]).slice(0,3).join(", ")).join(" · "):"";
-  return {tr,alt};
+  const src=text.slice(0,1800),key=src.toLowerCase().trim();if(TRC[key])return TRC[key];
+  const q=encodeURIComponent(src);let last;
+  const roads=[];
+  for(const g of GT){const u=g(q);
+    if(desktop?.childProcess)roads.push(()=>get(u));
+    roads.push(()=>tget(u,7000));
+    for(const p of proxies())roads.push(()=>tget(p.includes("{url}")?p.replace("{url}",encodeURIComponent(u)):p+encodeURIComponent(u),12000));}
+  for(const go of roads){try{const r=parseG(await go());cacheTr(key,r);return r}catch(e){last=e}}
+  // last resort: a free translator that is not Google
+  try{const j=JSON.parse(await tget("https://api.mymemory.translated.net/get?langpair=no%7Ctr&q="+encodeURIComponent(src.slice(0,450)),10000));
+    const tr=(j.responseData&&j.responseData.translatedText||"").trim();if(tr&&!/MYMEMORY WARNING|INVALID/i.test(tr)){const r={tr,alt:"(reserveoversettelse)"};cacheTr(key,r);return r}}catch(e){last=e}
+  throw last||new Error("no translation");
 }
 async function translate(text){
   const own=OWN[text.toLowerCase().trim()];if(own)return own;
